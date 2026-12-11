@@ -13,6 +13,7 @@ services:
       - mysql-data:/var/lib/mysql
       - "./docker/initdb:/docker-entrypoint-initdb.d:ro"
       - "./datasets:/datasets:ro"
+      - "./exercises:/exercises:ro"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${MYSQL_PORT:-3306}:3306"
     healthcheck:
@@ -43,6 +44,36 @@ services:
       - "./cloudbeaver/initial-data-sources.conf:/opt/cloudbeaver/conf/initial-data-sources.conf:ro"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${CLOUDBEAVER_PORT:-8978}:8978"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Optional: `make jupyter`
+  jupyter:
+    build: ./docker/jupyter
+    profiles: [jupyter]
+    restart: unless-stopped
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-example}
+    volumes:
+      - ./notebooks:/notebooks
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${JUPYTER_PORT:-8888}:8888"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8888/api')"]
+      interval: 5s
+      retries: 20
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Optional one-off job: `make datagen`
+  datagen:
+    build: ./docker/datagen
+    profiles: [tools]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-example}
     depends_on:
       mysql:
         condition: service_healthy

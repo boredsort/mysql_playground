@@ -1,0 +1,11 @@
+-- Exercise 03-aggregation/03-long-genres
+-- Database: Chinook
+-- Order matters: no
+--
+-- Show each genre name with its average track length in minutes, rounded to
+-- 2 decimal places. Only include genres averaging over 5 minutes.
+-- (Track.Milliseconds / 60000 = minutes)
+--
+-- Write your query below, then run: make check x=03-aggregation/03
+-- ----------------------------------------------------------------------
+

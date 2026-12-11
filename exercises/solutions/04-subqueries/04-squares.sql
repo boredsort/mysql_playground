@@ -1,0 +1,6 @@
+WITH RECURSIVE n AS (
+  SELECT 1 AS n
+  UNION ALL
+  SELECT n + 1 FROM n WHERE n < 10
+)
+SELECT n, n * n AS square FROM n ORDER BY n;

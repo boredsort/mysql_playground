@@ -1,0 +1,12 @@
+-- Exercise 01-basics/04-tiers
+-- Database: sql_store
+-- Order matters: no
+--
+-- Show each customer's id and loyalty tier:
+--   'Gold'   if points > 3000
+--   'Silver' if points are 2000-3000
+--   'Bronze' otherwise
+--
+-- Write your query below, then run: make check x=01-basics/04
+-- ----------------------------------------------------------------------
+

@@ -1,6 +1,6 @@
 # MySQL Playground
 
-A local MySQL 8 sandbox with sample databases and [CloudBeaver](https://dbeaver.com/docs/cloudbeaver/) (web SQL editor), all in Docker.
+A local MySQL 8 sandbox for learning and experimenting with SQL, all in Docker. It includes sample databases, the [CloudBeaver](https://dbeaver.com/docs/cloudbeaver/) web SQL editor, lessons, checked exercises, Jupyter notebooks and a fake-data generator.
 
 ## Quick start
 
@@ -14,13 +14,17 @@ The first run creates `.env` from `.env.example`, downloads the sample datasets 
 |---|---|---|
 | CloudBeaver (web SQL editor) | http://localhost:8978 | `cbadmin` / `Playground1` |
 | MySQL | `localhost:3306` | `root` / `example` |
+| JupyterLab (optional, `make jupyter`) | http://localhost:8888 | none |
 
 CloudBeaver opens with the **MySQL Playground** connection ready, with no sign-in needed. Sign in as `cbadmin` to change settings, and to keep your saved SQL scripts in a personal project. Set `CLOUDBEAVER_ANONYMOUS_ACCESS=false` in `.env` to require signing in.
 Any other client (DBeaver, VS Code, MySQL Workbench) can connect to `localhost:3306`.
 
 ## Learning SQL
 
-[examples/](examples/README.md) has a learning path of runnable queries for these databases, from `SELECT` basics through joins, CTEs and window functions to indexes and `EXPLAIN`. It also explains how to run them in CloudBeaver, the terminal or VS Code.
+1. **Read:** [examples/](examples/README.md) is a learning path of runnable queries, from `SELECT` basics through joins, CTEs and window functions to indexes and `EXPLAIN`. It also explains how to run queries in CloudBeaver, the terminal or VS Code.
+2. **Practise:** [exercises/](exercises/README.md) has 20 exercises. Write your answer in the file, then `make check` tells you whether it's right and what's off.
+3. **Explore:** `make jupyter` opens JupyterLab with SQL notebooks. Run queries, keep the results in pandas and chart them. Start with `notebooks/01-getting-started.ipynb`.
+4. **Scale up:** `make datagen` builds a fake shop database (`shop_big`) of any size, to see how queries and indexes behave with lots of data.
 
 ## Commands
 
@@ -33,6 +37,11 @@ Any other client (DBeaver, VS Code, MySQL Workbench) can connect to `localhost:3
 | `make logs` / `make logs s=mysql` | Follow the logs |
 | `make datasets` | List the datasets, which are downloaded (`*`) and which load on reset |
 | `make load d=employees` | Download and load one dataset into the running database |
+| `make check` / `make check x=01-basics/01` | Check your exercise answers |
+| `make solution x=01-basics/01` | Show an exercise's reference solution |
+| `make jupyter` | Start JupyterLab. The first run builds the image, which takes a few minutes. `make down` stops it |
+| `make datagen` | Create `shop_big`: 10k customers, 100k orders, about 220k order items, in about 10 seconds |
+| `make datagen customers=100000 orders=1000000` | Same, but bigger. Other options: `products=`, `seed=`, `db=` (database name) |
 | `make reset` | Wipe the MySQL data and reload the datasets in `DATASETS`. CloudBeaver scripts are kept |
 | `make reset-all` | Wipe everything, including CloudBeaver settings and saved scripts |
 
@@ -61,4 +70,5 @@ To add one, either run `make load d=<name>`, or add it to `DATASETS` and run `ma
 - **Datasets only load on an empty database.** After changing `DATASETS` or a dataset's files, run `make reset`, or use `make load d=<name>`.
 - **Settings** are in `.env`: passwords, ports and the MySQL and CloudBeaver versions. `.env` is not committed.
 - **Ports are bound to `127.0.0.1`**, so only this machine can connect. Set `BIND_ADDRESS=0.0.0.0` in `.env` to allow access from your network.
+- **Generated databases (`make datagen`) are not datasets**, so `make reset` removes them. Run `make datagen` again; the same `seed` gives the same data.
 - **The CloudBeaver connection** is created from `cloudbeaver/initial-data-sources.conf` on CloudBeaver's first start only. After you change that file, run `make reset-all`.

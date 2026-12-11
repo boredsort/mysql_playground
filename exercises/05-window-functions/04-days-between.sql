@@ -1,0 +1,11 @@
+-- Exercise 05-window-functions/04-days-between
+-- Database: Chinook
+-- Order matters: no
+--
+-- For every invoice, show CustomerId, InvoiceId and the number of days since
+-- that customer's previous invoice (NULL for their first). Order each
+-- customer's invoices by InvoiceDate, then InvoiceId.
+--
+-- Write your query below, then run: make check x=05-window-functions/04
+-- ----------------------------------------------------------------------
+

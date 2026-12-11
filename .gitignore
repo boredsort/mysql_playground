@@ -1,3 +1,5 @@
 .env
 # Downloaded by `make fetch`
 datasets/*/data/
+.ipynb_checkpoints/
+__pycache__/

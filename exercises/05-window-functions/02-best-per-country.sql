@@ -1,0 +1,11 @@
+-- Exercise 05-window-functions/02-best-per-country
+-- Database: Chinook
+-- Order matters: no
+--
+-- For each country (Customer.Country), show the CustomerId and total spent
+-- (sum of Invoice.Total) of its best customer. Include all customers who
+-- tie for first place.
+--
+-- Write your query below, then run: make check x=05-window-functions/02
+-- ----------------------------------------------------------------------
+
