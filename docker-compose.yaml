@@ -7,13 +7,12 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-example}
+      # Datasets loaded on first start (see datasets/)
+      DATASETS: ${DATASETS:-course,sakila,world,chinook}
     volumes:
       - mysql-data:/var/lib/mysql
-      - "./scripts/create-databases.sql:/docker-entrypoint-initdb.d/1.sql:ro"
-      - "./scripts/create-db-hr.sql:/docker-entrypoint-initdb.d/2.sql:ro"
-      - "./scripts/create-db-inventory.sql:/docker-entrypoint-initdb.d/3.sql:ro"
-      - "./scripts/create-db-invoicing.sql:/docker-entrypoint-initdb.d/4.sql:ro"
-      - "./scripts/create-db-store.sql:/docker-entrypoint-initdb.d/5.sql:ro"
+      - "./docker/initdb:/docker-entrypoint-initdb.d:ro"
+      - "./datasets:/datasets:ro"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${MYSQL_PORT:-3306}:3306"
     healthcheck:
@@ -21,7 +20,7 @@ services:
       test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
       interval: 5s
       timeout: 5s
-      retries: 30
+      retries: 60
       start_period: 30s
 
   cloudbeaver:

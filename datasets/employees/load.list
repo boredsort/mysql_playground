@@ -1,0 +1,2 @@
+# employees.sql pulls in the load_*.dump files itself
+data/employees.sql

@@ -1,1 +1,3 @@
 .env
+# Downloaded by `make fetch`
+datasets/*/data/
