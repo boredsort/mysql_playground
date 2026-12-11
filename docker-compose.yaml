@@ -1,26 +1,51 @@
-version: '3.8'
+name: mysql_playground
+
 services:
   mysql:
-    image: mysql:8.0
+    image: mysql:${MYSQL_VERSION:-8.0}
     command: --default-authentication-plugin=mysql_native_password
-    restart: always
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: example
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-example}
     volumes:
-      - my-datavolume:/var/lib/mysql
-      - "./scripts/create-databases.sql:/docker-entrypoint-initdb.d/1.sql"
-      - "./scripts/create-db-hr.sql:/docker-entrypoint-initdb.d/2.sql"
-      - "./scripts/create-db-inventory.sql:/docker-entrypoint-initdb.d/3.sql"
-      - "./scripts/create-db-invoicing.sql:/docker-entrypoint-initdb.d/4.sql"
-      - "./scripts/create-db-store.sql:/docker-entrypoint-initdb.d/5.sql"
+      - mysql-data:/var/lib/mysql
+      - "./scripts/create-databases.sql:/docker-entrypoint-initdb.d/1.sql:ro"
+      - "./scripts/create-db-hr.sql:/docker-entrypoint-initdb.d/2.sql:ro"
+      - "./scripts/create-db-inventory.sql:/docker-entrypoint-initdb.d/3.sql:ro"
+      - "./scripts/create-db-invoicing.sql:/docker-entrypoint-initdb.d/4.sql:ro"
+      - "./scripts/create-db-store.sql:/docker-entrypoint-initdb.d/5.sql:ro"
     ports:
-      - 3306:3306
+      - "${BIND_ADDRESS:-127.0.0.1}:${MYSQL_PORT:-3306}:3306"
+    healthcheck:
+      # TCP ping only succeeds once the real server is up (init runs with networking off)
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
 
-  adminer:
-    image: adminer
-    restart: always
+  cloudbeaver:
+    image: dbeaver/cloudbeaver:${CLOUDBEAVER_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      # Skips the first-run setup wizard
+      CB_SERVER_NAME: MySQL Playground
+      CB_SERVER_URL: http://localhost:${CLOUDBEAVER_PORT:-8978}
+      CB_ADMIN_NAME: ${CLOUDBEAVER_ADMIN:-cbadmin}
+      CB_ADMIN_PASSWORD: ${CLOUDBEAVER_PASSWORD:-Playground1}
+      # Lets the preconfigured connection read ${MYSQL_ROOT_PASSWORD}
+      CLOUDBEAVER_SYSTEM_VARIABLES_RESOLVING_ENABLED: "true"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-example}
+    volumes:
+      - cloudbeaver-data:/opt/cloudbeaver/workspace
+      # Copied into the workspace on first start only
+      - "./cloudbeaver/initial-data-sources.conf:/opt/cloudbeaver/conf/initial-data-sources.conf:ro"
     ports:
-      - 8081:8080
+      - "${BIND_ADDRESS:-127.0.0.1}:${CLOUDBEAVER_PORT:-8978}:8978"
+    depends_on:
+      mysql:
+        condition: service_healthy
 
 volumes:
-  my-datavolume:
+  mysql-data:
+  cloudbeaver-data:
