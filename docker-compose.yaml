@@ -32,6 +32,8 @@ services:
       CB_SERVER_URL: http://localhost:${CLOUDBEAVER_PORT:-8978}
       CB_ADMIN_NAME: ${CLOUDBEAVER_ADMIN:-cbadmin}
       CB_ADMIN_PASSWORD: ${CLOUDBEAVER_PASSWORD:-Playground1}
+      # Show the preconfigured connection without signing in
+      CLOUDBEAVER_APP_GRANT_CONNECTIONS_ACCESS_TO_ANONYMOUS_TEAM: ${CLOUDBEAVER_ANONYMOUS_ACCESS:-true}
       # Lets the preconfigured connection read ${MYSQL_ROOT_PASSWORD}
       CLOUDBEAVER_SYSTEM_VARIABLES_RESOLVING_ENABLED: "true"
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-example}

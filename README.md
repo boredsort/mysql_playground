@@ -15,8 +15,12 @@ The first run creates `.env` from `.env.example`, downloads the sample datasets 
 | CloudBeaver (web SQL editor) | http://localhost:8978 | `cbadmin` / `Playground1` |
 | MySQL | `localhost:3306` | `root` / `example` |
 
-In CloudBeaver, sign in (top right) and open the **MySQL Playground** connection. It is already set up.
+CloudBeaver opens with the **MySQL Playground** connection ready, with no sign-in needed. Sign in as `cbadmin` to change settings, and to keep your saved SQL scripts in a personal project. Set `CLOUDBEAVER_ANONYMOUS_ACCESS=false` in `.env` to require signing in.
 Any other client (DBeaver, VS Code, MySQL Workbench) can connect to `localhost:3306`.
+
+## Learning SQL
+
+[examples/](examples/README.md) has a learning path of runnable queries for these databases, from `SELECT` basics through joins, CTEs and window functions to indexes and `EXPLAIN`. It also explains how to run them in CloudBeaver, the terminal or VS Code.
 
 ## Commands
 
