@@ -25,6 +25,11 @@ Any other client (DBeaver, VS Code, MySQL Workbench) can connect to `localhost:3
 2. **Practise:** [exercises/](exercises/README.md) has 20 exercises. Write your answer in the file, then `make check` tells you whether it's right and what's off.
 3. **Explore:** `make jupyter` opens JupyterLab with SQL notebooks. Run queries, keep the results in pandas and chart them. Start with `notebooks/01-getting-started.ipynb`.
 4. **Scale up:** `make datagen` builds a fake shop database (`shop_big`) of any size, to see how queries and indexes behave with lots of data.
+5. **Go further:** [labs/](labs/README.md) has optional extras, each started with its own command:
+   - PostgreSQL and MariaDB with the same data, to compare dialects
+   - a performance lab (slow query log, `pt-query-digest`, `sys` schema)
+   - a primary/replica replication lab
+   - Metabase dashboards
 
 ## Commands
 
@@ -42,8 +47,15 @@ Any other client (DBeaver, VS Code, MySQL Workbench) can connect to `localhost:3
 | `make jupyter` | Start JupyterLab. The first run builds the image, which takes a few minutes. `make down` stops it |
 | `make datagen` | Create `shop_big`: 10k customers, 100k orders, about 220k order items, in about 10 seconds |
 | `make datagen customers=100000 orders=1000000` | Same, but bigger. Other options: `products=`, `seed=`, `db=` (database name) |
+| `make postgres` / `make psql db=pagila` | PostgreSQL lab on `localhost:5433` |
+| `make mariadb` / `make mariadb-shell` | MariaDB lab on `localhost:3307` |
+| `make slowlog` / `make digest` | Performance lab: the slow query log, and a summary of it |
+| `make replication` / `make replication-status` | Replication lab: primary on `3310`, replica on `3311`. `make replication-reset` rebuilds them |
+| `make metabase` | Metabase on http://localhost:3000, with every MySQL database connected |
+| `make shell s=mysql-replica` | A shell on another MySQL server (`mysql-primary`, `mysql-replica`) |
 | `make reset` | Wipe the MySQL data and reload the datasets in `DATASETS`. CloudBeaver scripts are kept |
-| `make reset-all` | Wipe everything, including CloudBeaver settings and saved scripts |
+| `make reset-cloudbeaver` | Wipe only CloudBeaver's settings and saved scripts, so it reloads its preset connections |
+| `make reset-all` | Wipe everything, including every lab and CloudBeaver's settings and saved scripts |
 
 ## Datasets
 
@@ -58,6 +70,7 @@ To add one, either run `make load d=<name>`, or add it to `DATASETS` and run `ma
 | `chinook` | `Chinook` | 3.5k tracks | Music store: invoices and customers, reporting queries, window functions |
 | `northwind` | `northwind` | small | Classic orders, suppliers and inventory business model |
 | `employees` | `employees` | 2.8M salary rows | Indexes, `EXPLAIN`, slow queries. Takes about 2 minutes to load |
+| `pg-chinook`, `pg-pagila` | `chinook`, `pagila` (PostgreSQL) | same as above | Loaded by `make postgres` for the [PostgreSQL lab](labs/postgres-vs-mysql.md). Set with `PG_DATASETS` |
 
 `course` is stored in the repo. The others are downloaded on demand into `datasets/<name>/data/`, which is not committed.
 
@@ -71,4 +84,5 @@ To add one, either run `make load d=<name>`, or add it to `DATASETS` and run `ma
 - **Settings** are in `.env`: passwords, ports and the MySQL and CloudBeaver versions. `.env` is not committed.
 - **Ports are bound to `127.0.0.1`**, so only this machine can connect. Set `BIND_ADDRESS=0.0.0.0` in `.env` to allow access from your network.
 - **Generated databases (`make datagen`) are not datasets**, so `make reset` removes them. Run `make datagen` again; the same `seed` gives the same data.
-- **The CloudBeaver connection** is created from `cloudbeaver/initial-data-sources.conf` on CloudBeaver's first start only. After you change that file, run `make reset-all`.
+- **CloudBeaver's connections** are created from `cloudbeaver/initial-data-sources.conf` on CloudBeaver's first start only. After you change that file, run `make reset-cloudbeaver`.
+- **Watch your RAM.** The core setup uses about 600 MB. Metabase alone uses about 1.4 GB. Start only the labs you need (see [labs/README.md](labs/README.md#memory)).

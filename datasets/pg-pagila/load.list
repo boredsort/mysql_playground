@@ -1,0 +1,4 @@
+# PostgreSQL dataset. Format: <database to connect to> <file>
+postgres create.sql
+pagila   data/pagila-schema.sql
+pagila   data/pagila-data.sql

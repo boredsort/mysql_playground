@@ -1,0 +1,3 @@
+# PostgreSQL dataset. Format: <database to connect to> <file>
+# The file creates the `chinook` database itself.
+postgres data/Chinook_PostgreSql.sql
