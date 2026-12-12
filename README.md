@@ -29,6 +29,7 @@ Any other client (DBeaver, VS Code, MySQL Workbench) can connect to `localhost:3
    - PostgreSQL and MariaDB with the same data, to compare dialects
    - a performance lab (slow query log, `pt-query-digest`, `sys` schema)
    - a primary/replica replication lab
+   - live monitoring dashboards (Grafana + Prometheus)
    - Metabase dashboards
 
 ## Commands
@@ -51,6 +52,7 @@ Any other client (DBeaver, VS Code, MySQL Workbench) can connect to `localhost:3
 | `make mariadb` / `make mariadb-shell` | MariaDB lab on `localhost:3307` |
 | `make slowlog` / `make digest` | Performance lab: the slow query log, and a summary of it |
 | `make replication` / `make replication-status` | Replication lab: primary on `3310`, replica on `3311`. `make replication-reset` rebuilds them |
+| `make monitoring` / `make workload` | Live Grafana dashboards on http://localhost:3001, and load to watch on them (`c=` clients, `t=` seconds) |
 | `make metabase` | Metabase on http://localhost:3000, with every MySQL database connected |
 | `make shell s=mysql-replica` | A shell on another MySQL server (`mysql-primary`, `mysql-replica`) |
 | `make reset` | Wipe the MySQL data and reload the datasets in `DATASETS`. CloudBeaver scripts are kept |

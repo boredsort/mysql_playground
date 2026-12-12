@@ -8,6 +8,7 @@ Optional extras beyond the main MySQL server. Each lab starts with its own comma
 | MariaDB | `make mariadb` | MariaDB 11.4 on `localhost:3307`, with the same datasets as MySQL | [below](#mariadb) |
 | Performance | already on | Slow query log, `pt-query-digest`, `sys` schema | [performance.md](performance.md) |
 | Replication | `make replication` | A primary (`localhost:3310`) and a read-only replica (`localhost:3311`) | [replication.md](replication.md) |
+| Monitoring | `make monitoring` | Live Grafana dashboards (http://localhost:3001) fed by Prometheus + mysqld_exporter. `make workload` generates load | [monitoring.md](monitoring.md) |
 | Dashboards | `make metabase` | Metabase on http://localhost:3000, connected to every MySQL database | [below](#metabase) |
 
 All the lab servers are in CloudBeaver's **Labs** folder. A connection only works while its lab is running.
@@ -21,6 +22,7 @@ Each server needs RAM. Roughly:
 | MySQL (each of `mysql`, primary, replica) | 250–350 MB |
 | CloudBeaver | 300 MB |
 | PostgreSQL, MariaDB, Jupyter | under 100 MB each |
+| Monitoring (Grafana + Prometheus + exporter) | about 230 MB together |
 | **Metabase** | **about 1.4 GB** (capped by `METABASE_MAX_MEMORY` in `.env`) |
 
 Start the labs you need and stop the rest:

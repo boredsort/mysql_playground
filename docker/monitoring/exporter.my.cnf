@@ -1,0 +1,5 @@
+# Credentials mysqld_exporter uses for every server it scrapes.
+# A read-only monitoring account (see exporter-user.sql), local playground only.
+[client]
+user = exporter
+password = exporter

@@ -10,6 +10,8 @@ MARIADB_DATASETS ?= course,sakila,world,chinook
 POSTGRES_PORT ?= 5433
 MARIADB_PORT ?= 3307
 METABASE_PORT ?= 3000
+GRAFANA_PORT ?= 3001
+PROMETHEUS_PORT ?= 9090
 # Jupyter runs as your user so notebooks it saves aren't owned by root
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
@@ -19,7 +21,7 @@ ALL_PROFILES := --profile '*'
 mysql_cli = sh -c 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" exec mysql -uroot $(1) $(db)'
 
 .DEFAULT_GOAL := help
-.PHONY: help up down restart ps logs shell run datasets fetch load check solution jupyter datagen slowlog digest postgres psql mariadb mariadb-shell replication replication-status replication-reset metabase reset reset-cloudbeaver reset-all
+.PHONY: help up down restart ps logs shell run datasets fetch load check solution jupyter datagen slowlog digest postgres psql mariadb mariadb-shell replication replication-status replication-reset metabase monitoring workload reset reset-cloudbeaver reset-all
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' Makefile | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-19s\033[0m %s\n", $$1, $$2}'
@@ -130,6 +132,19 @@ replication-reset: ## Wipe the primary + replica and set them up again
 metabase: .env ## Start Metabase dashboards (http://localhost:3000), set up on first run
 	$(COMPOSE) --profile metabase up -d --wait metabase
 	@./docker/metabase/setup.sh
+
+monitoring: .env ## Start Prometheus + Grafana dashboards (http://localhost:3001)
+	@$(COMPOSE) exec -T mysql $(call mysql_cli) < docker/monitoring/exporter-user.sql
+	@if $(COMPOSE) --profile replication ps --status running --services 2>/dev/null | grep -qx mysql-primary; then \
+	  $(COMPOSE) --profile replication exec -T mysql-primary $(call mysql_cli) < docker/monitoring/exporter-user.sql; fi
+	$(COMPOSE) --profile monitoring up -d --wait mysqld-exporter prometheus grafana
+	@echo
+	@echo "  Grafana:    http://localhost:$(GRAFANA_PORT)  (dashboard opens on the home page)"
+	@echo "  Prometheus: http://localhost:$(PROMETHEUS_PORT)"
+
+workload: ## Generate load to watch on the dashboards (make workload c=8 t=60 db=sakila)
+	$(COMPOSE) --profile monitoring run --rm \
+	  -e CLIENTS=$(or $(c),8) -e SECONDS_TO_RUN=$(or $(t),60) -e WORKLOAD_DB=$(or $(db),sakila) workload
 
 reset: ## Wipe MySQL data and reload DATASETS (keeps CloudBeaver)
 	$(COMPOSE) rm -sf mysql
