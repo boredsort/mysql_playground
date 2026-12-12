@@ -47,7 +47,7 @@ Any other client (DBeaver, VS Code, MySQL Workbench) can connect to `localhost:3
 | `make solution x=01-basics/01` | Show an exercise's reference solution |
 | `make jupyter` | Start JupyterLab. The first run builds the image, which takes a few minutes. `make down` stops it |
 | `make datagen` | Create `shop_big`: 10k customers, 100k orders, about 220k order items, in about 10 seconds |
-| `make datagen customers=100000 orders=1000000` | Same, but bigger. Other options: `products=`, `seed=`, `db=` (database name) |
+| `make datagen customers=100000 orders=1000000` | Same, but bigger (about 1 minute, under 50 MB RAM). Other options: `products=`, `seed=`, `end=2025-12-31` (latest date in the data), `db=` (database name) |
 | `make postgres` / `make psql db=pagila` | PostgreSQL lab on `localhost:5433` |
 | `make mariadb` / `make mariadb-shell` | MariaDB lab on `localhost:3307` |
 | `make slowlog` / `make digest` | Performance lab: the slow query log, and a summary of it |
@@ -85,6 +85,6 @@ To add one, either run `make load d=<name>`, or add it to `DATASETS` and run `ma
 - **Datasets only load on an empty database.** After changing `DATASETS` or a dataset's files, run `make reset`, or use `make load d=<name>`.
 - **Settings** are in `.env`: passwords, ports and the MySQL and CloudBeaver versions. `.env` is not committed.
 - **Ports are bound to `127.0.0.1`**, so only this machine can connect. Set `BIND_ADDRESS=0.0.0.0` in `.env` to allow access from your network.
-- **Generated databases (`make datagen`) are not datasets**, so `make reset` removes them. Run `make datagen` again; the same `seed` gives the same data.
+- **Generated databases (`make datagen`) are not datasets**, so `make reset` removes them. Run `make datagen` again; the same `seed` and `end` date always give exactly the same data.
 - **CloudBeaver's connections** are created from `cloudbeaver/initial-data-sources.conf` on CloudBeaver's first start only. After you change that file, run `make reset-cloudbeaver`.
 - **Watch your RAM.** The core setup uses about 600 MB. Metabase alone uses about 1.4 GB. Start only the labs you need (see [labs/README.md](labs/README.md#memory)).

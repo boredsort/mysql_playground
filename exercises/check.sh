@@ -34,7 +34,14 @@ for f in "${files[@]}"; do
     continue
   fi
 
-  expected=$(run_sql "$db" < "solutions/$f")
+  # A broken reference must never be compared: its error text would become the "expected" result
+  if ! expected=$(run_sql "$db" < "solutions/$f"); then
+    failed=$((failed + 1))
+    echo "  ${red}✘  $id${reset}  can't check: the reference solution itself failed"
+    echo "       (is database '$db' loaded? see: make datasets)"
+    echo "$expected" | sed 's/^/       /'
+    continue
+  fi
   if ! got=$(run_sql "$db" < "$f"); then
     failed=$((failed + 1))
     echo "  ${red}✘  $id${reset}  SQL error:"

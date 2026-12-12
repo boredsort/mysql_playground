@@ -21,7 +21,7 @@ ALL_PROFILES := --profile '*'
 mysql_cli = sh -c 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" exec mysql -uroot $(1) $(db)'
 
 .DEFAULT_GOAL := help
-.PHONY: help up down restart ps logs shell run datasets fetch load check solution jupyter datagen slowlog digest postgres psql mariadb mariadb-shell replication replication-status replication-reset metabase monitoring workload reset reset-cloudbeaver reset-all
+.PHONY: help up mysql-ready down restart ps logs shell run datasets fetch load check solution jupyter datagen slowlog digest postgres psql mariadb mariadb-shell replication replication-status replication-reset metabase monitoring workload reset reset-cloudbeaver reset-all
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' Makefile | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-19s\033[0m %s\n", $$1, $$2}'
@@ -34,6 +34,11 @@ up: .env fetch ## Start MySQL and CloudBeaver, wait until healthy
 	@echo
 	@echo "  CloudBeaver: http://localhost:$(CLOUDBEAVER_PORT)  (login from .env)"
 	@echo "  MySQL:       localhost:$(MYSQL_PORT)  user root"
+
+# Every target that needs MySQL goes through here, so the datasets are always
+# downloaded before MySQL's first start (it only loads them on an empty volume).
+mysql-ready: .env fetch
+	@$(COMPOSE) up -d --wait mysql
 
 down: ## Stop everything, including Jupyter (data is kept)
 	$(COMPOSE) $(ALL_PROFILES) down
@@ -78,16 +83,16 @@ solution: ## Show an exercise's reference solution (make solution x=01-basics/03
 	@ls exercises/solutions/$(x)*.sql >/dev/null 2>&1 || (echo "no exercise matches '$(x)'"; exit 1)
 	@for f in exercises/solutions/$(x)*.sql; do echo "-- $$f"; cat $$f; echo; done
 
-jupyter: .env ## Start JupyterLab with SQL notebooks (http://localhost:8888)
+jupyter: mysql-ready ## Start JupyterLab with SQL notebooks (http://localhost:8888)
 	$(COMPOSE) --profile jupyter up -d --wait --build jupyter
 	@echo
 	@echo "  JupyterLab: http://localhost:$(JUPYTER_PORT)  (notebooks/ folder)"
 
-datagen: ## Generate a fake shop database (make datagen customers=50000 orders=500000 db=shop_big)
+datagen: mysql-ready ## Generate a fake shop database (make datagen customers=50000 orders=500000 db=shop_big)
 	$(COMPOSE) --profile tools run --rm --build datagen \
 	  $(if $(db),--db $(db)) $(if $(customers),--customers $(customers)) \
 	  $(if $(products),--products $(products)) $(if $(orders),--orders $(orders)) \
-	  $(if $(seed),--seed $(seed))
+	  $(if $(seed),--seed $(seed)) $(if $(end),--end-date $(end))
 
 ## ---- Phase 4 labs (see labs/) ----
 
@@ -129,11 +134,11 @@ replication-reset: ## Wipe the primary + replica and set them up again
 	docker volume rm -f mysql_playground_replication-primary-data mysql_playground_replication-replica-data
 	$(MAKE) --no-print-directory replication
 
-metabase: .env ## Start Metabase dashboards (http://localhost:3000), set up on first run
+metabase: mysql-ready ## Start Metabase dashboards (http://localhost:3000), set up on first run
 	$(COMPOSE) --profile metabase up -d --wait metabase
 	@./docker/metabase/setup.sh
 
-monitoring: .env ## Start Prometheus + Grafana dashboards (http://localhost:3001)
+monitoring: mysql-ready ## Start Prometheus + Grafana dashboards (http://localhost:3001)
 	@$(COMPOSE) exec -T mysql $(call mysql_cli) < docker/monitoring/exporter-user.sql
 	@if $(COMPOSE) --profile replication ps --status running --services 2>/dev/null | grep -qx mysql-primary; then \
 	  $(COMPOSE) --profile replication exec -T mysql-primary $(call mysql_cli) < docker/monitoring/exporter-user.sql; fi
@@ -142,9 +147,9 @@ monitoring: .env ## Start Prometheus + Grafana dashboards (http://localhost:3001
 	@echo "  Grafana:    http://localhost:$(GRAFANA_PORT)  (dashboard opens on the home page)"
 	@echo "  Prometheus: http://localhost:$(PROMETHEUS_PORT)"
 
-workload: ## Generate load to watch on the dashboards (make workload c=8 t=60 db=sakila)
+workload: mysql-ready ## Generate load on sakila to watch on the dashboards (make workload c=8 t=60)
 	$(COMPOSE) --profile monitoring run --rm \
-	  -e CLIENTS=$(or $(c),8) -e SECONDS_TO_RUN=$(or $(t),60) -e WORKLOAD_DB=$(or $(db),sakila) workload
+	  -e CLIENTS=$(or $(c),8) -e SECONDS_TO_RUN=$(or $(t),60) workload
 
 reset: ## Wipe MySQL data and reload DATASETS (keeps CloudBeaver)
 	$(COMPOSE) rm -sf mysql

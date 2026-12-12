@@ -17,7 +17,7 @@ MySQL servers ──> mysqld_exporter ──> Prometheus ──> Grafana
 ```sh
 make monitoring         # start it all (about 230 MB RAM); the dashboard is Grafana's home page
 make workload           # 8 clients querying sakila for 60 s. Watch the graphs move
-make workload c=20 t=120 db=sakila   # more clients, longer
+make workload c=20 t=120   # more clients, longer
 ```
 
 You can view the dashboard without signing in. To edit it, sign in as `admin` / `Playground1` (set in `.env`).

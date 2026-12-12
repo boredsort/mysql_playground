@@ -8,6 +8,7 @@ for practising your own indexes.
 import argparse
 import os
 import random
+import resource
 import time
 from datetime import date, timedelta
 
@@ -75,64 +76,83 @@ def main():
     p.add_argument("--customers", type=int, default=10_000)
     p.add_argument("--products", type=int, default=500)
     p.add_argument("--orders", type=int, default=100_000)
-    p.add_argument("--seed", type=int, default=42, help="same seed = same data")
-    p.add_argument("--batch", type=int, default=5_000)
+    p.add_argument("--seed", type=int, default=42, help="same seed + same end date = same data")
+    p.add_argument("--end-date", type=date.fromisoformat, default=date(2025, 12, 31),
+                   help="latest date in the data (fixed, so results don't change from day to day)")
+    p.add_argument("--batch", type=int, default=5_000, help="orders generated and inserted per chunk")
     a = p.parse_args()
+    if a.customers < 1 or a.products < 1 or a.orders < 0 or a.batch < 1:
+        p.error("--customers, --products and --batch must be at least 1, --orders at least 0")
 
     random.seed(a.seed)
     fake = Faker()
     Faker.seed(a.seed)
-    today = date.today()
+    end = a.end_date
     start = time.time()
+    print(f"Generating {a.db}: {a.customers:,} customers, {a.products:,} products, "
+          f"{a.orders:,} orders (dates up to {end})")
 
-    print(f"Generating {a.db}: {a.customers:,} customers, {a.products:,} products, {a.orders:,} orders")
-    customers = []
+    conn = pymysql.connect(host=os.environ.get("MYSQL_HOST", "mysql"), user="root",
+                           password=os.environ["MYSQL_ROOT_PASSWORD"], autocommit=False)
+    cur = conn.cursor()
+    cur.execute(f"DROP DATABASE IF EXISTS `{a.db}`")
+    cur.execute(f"CREATE DATABASE `{a.db}`")
+    cur.execute(f"USE `{a.db}`")
+    for stmt in filter(str.strip, SCHEMA.split(";")):
+        cur.execute(stmt)
+    cur.execute("SET foreign_key_checks = 0, unique_checks = 0")
+
+    # Customers: insert in chunks, keep only (id, signup date) for sampling orders
+    customer_keys, chunk = [], []
     for cid in range(1, a.customers + 1):
         first, last = fake.first_name(), fake.last_name()
-        customers.append((cid, first, last,
-                          f"{first}.{last}{cid}@{fake.free_email_domain()}".lower(),
-                          fake.city(), fake.country(),
-                          today - timedelta(days=random.randint(0, 5 * 365))))
+        signup = end - timedelta(days=random.randint(0, 5 * 365))
+        chunk.append((cid, first, last, f"{first}.{last}{cid}@{fake.free_email_domain()}".lower(),
+                      fake.city(), fake.country(), signup))
+        customer_keys.append((cid, signup))
+        if len(chunk) >= a.batch or cid == a.customers:
+            insert(cur, "customers", ["customer_id", "first_name", "last_name", "email", "city", "country", "signup_date"], chunk, a.batch)
+            chunk = []
 
+    # Products: few enough to keep; only (id, price) is needed for order items
     products = []
     for pid in range(1, a.products + 1):
         cat = random.choice(list(CATEGORIES))
         lo, hi = PRICE_RANGE[cat]
-        name = f"{fake.color_name()} {random.choice(CATEGORIES[cat])}"
-        products.append((pid, name, cat, round(random.uniform(lo, hi), 2)))
+        products.append((pid, f"{fake.color_name()} {random.choice(CATEGORIES[cat])}", cat, round(random.uniform(lo, hi), 2)))
+    insert(cur, "products", ["product_id", "name", "category", "price"], products, a.batch)
+    product_keys = [(pid, price) for pid, _, _, price in products]
+    del products
 
-    orders, items = [], []
+    # Orders + items: generated and inserted one chunk at a time, so memory stays
+    # flat however many orders are requested
+    n_items, orders, items = 0, [], []
     for oid in range(1, a.orders + 1):
-        cust = random.choice(customers)
-        signup = cust[6]
-        order_date = signup + timedelta(days=random.randint(0, max(0, (today - signup).days)))
+        cid, signup = random.choice(customer_keys)
+        order_date = signup + timedelta(days=random.randint(0, max(0, (end - signup).days)))
         status = random.choices(STATUSES, STATUS_WEIGHTS)[0]
         shipped = None
         if status in ("shipped", "delivered"):
-            shipped = min(today, order_date + timedelta(days=random.randint(1, 7)))
-        orders.append((oid, cust[0], order_date, status, shipped))
-        for prod in random.sample(products, k=random.choices([1, 2, 3, 4, 5], [35, 30, 20, 10, 5])[0]):
-            items.append((oid, prod[0], random.randint(1, 4), prod[3]))
-    print(f"  generated {len(items):,} order items in {time.time() - start:.1f}s, inserting...")
+            shipped = min(end, order_date + timedelta(days=random.randint(1, 7)))
+        orders.append((oid, cid, order_date, status, shipped))
+        k = min(len(product_keys), random.choices([1, 2, 3, 4, 5], [35, 30, 20, 10, 5])[0])
+        for pid, price in random.sample(product_keys, k=k):
+            items.append((oid, pid, random.randint(1, 4), price))
+        if len(orders) >= a.batch or oid == a.orders:
+            insert(cur, "orders", ["order_id", "customer_id", "order_date", "status", "shipped_date"], orders, a.batch)
+            insert(cur, "order_items", ["order_id", "product_id", "quantity", "unit_price"], items, a.batch)
+            conn.commit()
+            n_items += len(items)
+            orders, items = [], []
+            if oid % (a.batch * 20) == 0:
+                print(f"  {oid:,} orders...")
 
-    conn = pymysql.connect(host=os.environ.get("MYSQL_HOST", "mysql"), user="root",
-                           password=os.environ["MYSQL_ROOT_PASSWORD"], autocommit=False)
-    with conn.cursor() as cur:
-        cur.execute(f"DROP DATABASE IF EXISTS `{a.db}`")
-        cur.execute(f"CREATE DATABASE `{a.db}`")
-        cur.execute(f"USE `{a.db}`")
-        for stmt in filter(str.strip, SCHEMA.split(";")):
-            cur.execute(stmt)
-        cur.execute("SET foreign_key_checks = 0, unique_checks = 0")
-        insert(cur, "customers", ["customer_id", "first_name", "last_name", "email", "city", "country", "signup_date"], customers, a.batch)
-        insert(cur, "products", ["product_id", "name", "category", "price"], products, a.batch)
-        insert(cur, "orders", ["order_id", "customer_id", "order_date", "status", "shipped_date"], orders, a.batch)
-        insert(cur, "order_items", ["order_id", "product_id", "quantity", "unit_price"], items, a.batch)
-        cur.execute("SET foreign_key_checks = 1, unique_checks = 1")
+    cur.execute("SET foreign_key_checks = 1, unique_checks = 1")
     conn.commit()
     conn.close()
-    print(f"Done in {time.time() - start:.1f}s: database `{a.db}` "
-          f"({len(customers):,} customers, {len(products):,} products, {len(orders):,} orders, {len(items):,} order items)")
+    peak_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    print(f"Done in {time.time() - start:.1f}s: database `{a.db}` ({a.customers:,} customers, "
+          f"{len(product_keys):,} products, {a.orders:,} orders, {n_items:,} order items), peak memory {peak_mb:.0f} MB")
 
 
 if __name__ == "__main__":

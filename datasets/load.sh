@@ -12,8 +12,10 @@ if [ ! -f "$dir/load.list" ]; then
   exit 1
 fi
 if [ -f "$dir/fetch.sh" ] && [ ! -f "$dir/data/.done" ]; then
-  echo "load: WARNING: '$name' has not been downloaded, skipping (run: make fetch d=$name)" >&2
-  exit 0
+  # Fail loudly: a silently skipped dataset leaves a database that looks fine but isn't
+  echo "load: ERROR: dataset '$name' has not been downloaded." >&2
+  echo "load: Start through make (e.g. make up), which downloads first; or run: make fetch d=$name, then make reset" >&2
+  exit 1
 fi
 
 # MariaDB images ship `mariadb` and may not have `mysql`
